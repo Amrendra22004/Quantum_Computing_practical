@@ -2,14 +2,6 @@
 #!pip install pennylane scikit-learn matplotlib numpy
 """
 Variational Quantum Classifier (VQC) on the Iris dataset (binary version)
-=========================================================================
-QML method : Variational Quantum Classifier (parameterised quantum circuit
-             trained with a classical optimiser - a hybrid quantum-classical model)
-Dataset    : Iris, classes Setosa (0) vs Versicolor (1), all 4 features
-Framework  : PennyLane
-
-Install:  pip install pennylane scikit-learn matplotlib numpy
-Run    :  python qml_vqc_iris.py
 """
 
 import numpy as np
@@ -24,26 +16,18 @@ import matplotlib.pyplot as plt
 np.random.seed(42)
 pnp.random.seed(42)
 
-# ----------------------------------------------------------------------
-# 1. DATA: Iris, keep only 2 classes, scale features to [0, pi]
-# ----------------------------------------------------------------------
+
 X, y = load_iris(return_X_y=True)
 mask = y < 2                       # Setosa and Versicolor only
 X, y = X[mask], y[mask]
 
-X = MinMaxScaler(feature_range=(0, np.pi)).fit_transform(X)   # angles for encoding
-y_pm = 2 * y - 1                   # labels {0,1} -> {-1,+1} to match <Z> range
+X = MinMaxScaler(feature_range=(0, np.pi)).fit_transform(X)   
+y_pm = 2 * y - 1                  
 
 X_train, X_test, y_train, y_test = train_test_split(
     X, y_pm, test_size=0.25, random_state=42, stratify=y_pm
 )
 
-# ----------------------------------------------------------------------
-# 2. QUANTUM CIRCUIT
-#    - Angle embedding : encode 4 classical features into 4 qubits
-#    - StronglyEntanglingLayers : trainable rotations + CNOT entanglement
-#    - Measurement : expectation value <Z> of qubit 0  (output in [-1, 1])
-# ----------------------------------------------------------------------
 n_qubits = 4
 n_layers = 2
 dev = qml.device("default.qubit", wires=n_qubits)
@@ -64,9 +48,6 @@ def predict(weights, bias, X):
     return np.array([np.sign(classifier(weights, bias, x)) for x in X])
 
 
-# ----------------------------------------------------------------------
-# 3. LOSS (mean squared error) AND TRAINING
-# ----------------------------------------------------------------------
 def cost(weights, bias, X, y):
     preds = pnp.stack([classifier(weights, bias, x) for x in X])
     return pnp.mean((preds - y) ** 2)
@@ -97,18 +78,13 @@ for epoch in range(epochs):
     train_acc_history.append(acc)
     print(f"Epoch {epoch + 1:2d} | loss = {loss:.4f} | train acc = {acc:.2%}")
 
-# ----------------------------------------------------------------------
-# 4. EVALUATION
-# ----------------------------------------------------------------------
+
 y_pred = predict(weights, bias, X_test)
 test_acc = accuracy_score(y_test, y_pred)
 print(f"\nTest accuracy: {test_acc:.2%}")
 print("Confusion matrix (rows = true, cols = predicted; order = [-1, +1]):")
 print(confusion_matrix(y_test, y_pred, labels=[-1, 1]))
 
-# ----------------------------------------------------------------------
-# 5. VISUALISATION: circuit diagram and training curves
-# ----------------------------------------------------------------------
 print("\nCircuit diagram:")
 print(qml.draw(circuit)(weights, X_train[0]))
 
